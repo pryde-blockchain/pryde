@@ -1,0 +1,38 @@
+# AWS Amplify Hosting build spec.
+#
+# Amplify clones this repo on every push to a watched branch, runs the
+# phases below, and serves whatever lands in `artifacts.baseDirectory`
+# from its global CDN. The runner is Amazon-Linux based, so we drop the
+# pre-compiled mdBook x86_64 binary into a writable directory on PATH
+# and call it from the build phase.
+#
+# Pin the mdBook version here — bumping it is a deliberate change, not
+# a transient surprise.
+
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - export MDBOOK_VERSION="0.4.40"
+        - curl -fsSL "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C /tmp
+        - /tmp/mdbook --version
+        # Regenerate sitemap.xml from SUMMARY.md on every deploy so it
+        # stays in sync with whatever chapters are live. Node ships on
+        # Amplify's standard build image; no install needed.
+        - node scripts/build-sitemap.mjs
+    build:
+      commands:
+        - /tmp/mdbook build
+        # Rewrite the OG / Twitter / <meta name="description"> /
+        # JSON-LD tags per section so each chapter ships its own
+        # SEO + social-preview metadata. mdBook's head.hbs is a
+        # single template, so without this post-process every page
+        # gets the book-level description — bad for crawlers + bad
+        # for social-card previews. See theme/seo.toml for the
+        # per-section overrides.
+        - node scripts/inject-seo.mjs
+  artifacts:
+    baseDirectory: book
+    files:
+      - '**/*'

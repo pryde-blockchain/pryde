@@ -1,0 +1,16 @@
+[book]
+authors = ["Pryde Contributors"]
+language = "en"
+src = "src"
+title = "The Pryde Book"
+description = "Comprehensive technical reference for the Pryde blockchain protocol"
+
+[build]
+build-dir = "book"
+
+[output.html]
+default-theme = "dark"
+preferred-dark-theme = "ayu"
+git-repository-url = "https://github.com/Pryde-net/Pryde-book"
+additional-css = ["theme/Pryde-brand.css"]
+additional-js = ["theme/Pryde-footer.js"]
